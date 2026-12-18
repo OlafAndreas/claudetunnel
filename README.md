@@ -1,4 +1,17 @@
-# ClaudeTunnel (PoC)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Assets/wordmark-dark.svg">
+    <img src="Assets/wordmark.svg" alt="ClaudeTunnel" width="440">
+  </picture>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/status-PoC-2F5F9E.svg" alt="Status: proof of concept">
+  <img src="https://img.shields.io/badge/Claude%20Code-plugin-1B8A8F.svg" alt="Claude Code plugin">
+  <img src="https://img.shields.io/badge/platform-macOS-2F5F9E.svg" alt="macOS">
+  <img src="https://img.shields.io/badge/Node-22%2B-1B8A8F.svg" alt="Node 22+">
+  <img src="https://img.shields.io/badge/encryption-E2E-2F5F9E.svg" alt="End-to-end encrypted">
+</p>
 
 Hand an "order" from your Claude session to a colleague's, end-to-end encrypted, and get an answer back. Humans decide what to do with incoming orders. Nothing runs automatically.
 

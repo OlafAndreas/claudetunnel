@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="ClaudeTunnel">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2F5F9E"/>
+      <stop offset="1" stop-color="#1B8A8F"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <!-- the tunnel: a ring around the lock -->
+  <circle cx="128" cy="128" r="44" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.4"/>
+  <!-- two sessions, joined through the lock -->
+  <path d="M 74 128 H 108 M 148 128 H 182" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <circle cx="60" cy="128" r="14" fill="#FFFFFF"/>
+  <circle cx="196" cy="128" r="14" fill="#FFFFFF"/>
+  <!-- encryption: a padlock in the middle -->
+  <path d="M 118 124 V 116 A 10 10 0 0 1 138 116 V 124" stroke="#FFFFFF" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <rect x="112" y="122" width="32" height="26" rx="5" fill="#FFFFFF"/>
+</svg>
