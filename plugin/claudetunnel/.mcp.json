@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "claudetunnel": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/claudetunnel.mjs", "mcp"]
+    },
+    "claudetunnel-skills": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/claudetunnel.mjs", "skills"]
+    }
+  }
+}

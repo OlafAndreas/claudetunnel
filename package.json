@@ -11,7 +11,8 @@
     "mcp": "tsx src/cli.ts mcp",
     "init": "tsx src/cli.ts init",
     "typecheck": "tsc --noEmit && tsc --noEmit -p cloudflare",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "build:plugin": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node22 --banner:js='import { createRequire as __createRequire } from \"node:module\"; const require = __createRequire(import.meta.url);' --outfile=plugin/claudetunnel/bin/claudetunnel.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -28,6 +29,7 @@
     "@types/ws": "^8.18.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.176.0",
+    "esbuild": "^0.28.2"
   }
 }

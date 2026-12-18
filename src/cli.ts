@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { Daemon, registerIdentity } from './daemon.js';
 import { publicOf } from './crypto.js';
 import { HANDLE_RE } from './protocol.js';
@@ -10,6 +10,12 @@ import { serveSkills } from './skills.js';
 
 const home = process.env.CLAUDETUNNEL_HOME ?? join(homedir(), '.claudetunnel');
 const statePathFor = (handle: string) => join(home, `${handle}.json`);
+
+function onlyHandle(): string {
+  const handles = existsSync(home) ? readdirSync(home).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)) : [];
+  if (handles.length !== 1) throw new Error(`expected one handle in ${home}, found ${handles.length}; pass the handle`);
+  return handles[0];
+}
 
 function arg(name: string, fallback?: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -44,7 +50,9 @@ async function main(): Promise<void> {
     }
 
     case 'mcp': {
-      await serveMcp(statePathFor(target!), { watch: process.argv.includes('--watch') });
+      // Without a handle, use the one state file in the home folder. A plugin's MCP config cannot name the handle.
+      const handle = target ?? onlyHandle();
+      await serveMcp(statePathFor(handle), { watch: process.argv.includes('--watch') });
       return;
     }
 

@@ -1,0 +1,12 @@
+{
+  "name": "claudetunnel",
+  "owner": { "name": "OlafAndreas" },
+  "description": "Claude Code plugins for end-to-end encrypted orders between people's Claude sessions.",
+  "plugins": [
+    {
+      "name": "claudetunnel",
+      "source": "./plugin/claudetunnel",
+      "description": "Hand orders between people's Claude sessions, end to end encrypted."
+    }
+  ]
+}

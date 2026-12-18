@@ -15,8 +15,8 @@ For agents: see [docs/for-agents.md](docs/for-agents.md).
 | `src/skills.ts` | `skills` command: serves `skills/` over MCP on the 2026 protocol. No tools. |
 | `src/crypto.ts` | Ed25519 signatures, X25519 + HKDF contact key, ChaCha20-Poly1305, SAS. Node built-ins only. |
 | `src/protocol.ts` | Envelope format, templates, reply choices. |
-| `skills/claudetunnel-install/SKILL.md` | Install skill, served by the `claudetunnel-skills` MCP entry. |
-| `scripts/install.sh`, `scripts/uninstall.sh` | Install and remove the daemon (LaunchAgent) and both MCP entries on a Mac. |
+| `plugin/claudetunnel/skills/claudetunnel-install/SKILL.md` | Install skill, served by the `claudetunnel-skills` MCP entry. |
+| `plugin/claudetunnel/scripts/install.sh`, `plugin/claudetunnel/scripts/uninstall.sh` | Install and remove the daemon (LaunchAgent) and both MCP entries on a Mac. |
 | `docs/for-agents.md` | Guide for agents: tools, contact flow, orders, safety rules. |
 | `test/tunnel.test.ts` | End-to-end flow plus replay, tamper, and auth-reuse attacks. |
 
@@ -42,9 +42,9 @@ Deploying publishes the Worker to your Cloudflare account. Run it only after rev
 ## Install on a Mac
 
 ```sh
-scripts/install.sh <handle> --dry-run             # show what it will do
-scripts/install.sh <handle> [--watch] [--watch-dir DIR]   # create keys (first time), register the handle, install
-scripts/uninstall.sh <handle> [--watch-dir DIR]   # remove the LaunchAgent and the MCP entries; keeps keys
+plugin/claudetunnel/scripts/install.sh <handle> --dry-run             # show what it will do
+plugin/claudetunnel/scripts/install.sh <handle> [--watch] [--watch-dir DIR]   # create keys (first time), register the handle, install
+plugin/claudetunnel/scripts/uninstall.sh <handle> [--watch-dir DIR]   # remove the LaunchAgent and the MCP entries; keeps keys
 ```
 
 Handles are 2–32 characters: lowercase letters, digits, `_` or `-`. Registration on the hub is permanent.

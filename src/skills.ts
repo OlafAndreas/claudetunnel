@@ -1,10 +1,17 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
 
-/** The folder of skills this server serves, one `<name>/SKILL.md` each. */
-const SKILLS_DIR = fileURLToPath(new URL('../skills', import.meta.url));
+/**
+ * The folder of skills this server serves, one `<name>/SKILL.md` each. From the bundle it is `../skills`;
+ * from the source tree it is `../plugin/claudetunnel/skills`.
+ */
+const SKILLS_DIR =
+  ['../skills', '../plugin/claudetunnel/skills']
+    .map((p) => fileURLToPath(new URL(p, import.meta.url)))
+    .find((p) => existsSync(p)) ?? fileURLToPath(new URL('../skills', import.meta.url));
 
 /**
  * Serves the skills in `skills/` and no tools. It runs as its own MCP entry, because the skills

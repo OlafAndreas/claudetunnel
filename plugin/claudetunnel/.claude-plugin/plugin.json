@@ -1,0 +1,8 @@
+{
+  "name": "claudetunnel",
+  "version": "0.1.0",
+  "description": "Hand orders between people's Claude sessions, end to end encrypted. Humans decide what to do with incoming orders.",
+  "author": { "name": "OlafAndreas" },
+  "license": "UNLICENSED",
+  "network": { "hosts": ["claudetunnel-hub.olaf-ovrum.workers.dev"] }
+}
