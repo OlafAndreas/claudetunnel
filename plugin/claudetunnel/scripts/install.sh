@@ -17,12 +17,13 @@ HANDLE=""
 HUB="$HUB_DEFAULT"
 PORT="8790"
 DRY=0
+WATCH=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --hub) HUB="$2"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
-    --watch) echo "--watch is not supported by the plugin install yet" >&2; exit 1 ;;
+    --watch) WATCH=1; shift ;;
     --dry-run) DRY=1; shift ;;
     -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     -*) echo "unknown option: $1" >&2; exit 1 ;;
@@ -80,6 +81,12 @@ else
   run node "$CLI" init "$HANDLE" --hub "$HUB" --port "$PORT"
 fi
 
+# 1b. The watcher folder. A Claude session started here is the watcher (see the README).
+WATCH_DIR="$STATE_HOME/watcher"
+if [[ $WATCH -eq 1 ]]; then
+  run mkdir -p "$WATCH_DIR"
+fi
+
 # 2. Daemon as a LaunchAgent: starts at login, restarts if it exits
 mkdir -p "$LOG_DIR" "$HOME/Library/LaunchAgents"
 PLIST_BODY=$(cat <<EOF
@@ -124,8 +131,15 @@ else
 fi
 
 echo
-if [[ $DRY -eq 1 ]]; then echo "dry run: nothing was changed"; exit 0; fi
-echo "installed for $HANDLE"
-echo "  daemon:   LaunchAgent $AGENT (log: $LOG_DIR/$HANDLE.log)"
-echo "  MCP:      provided by the claudetunnel plugin"
+if [[ $DRY -eq 1 ]]; then
+  echo "dry run: nothing was changed"
+else
+  echo "installed for $HANDLE"
+  echo "  daemon:   LaunchAgent $AGENT (log: $LOG_DIR/$HANDLE.log)"
+  echo "  MCP:      provided by the claudetunnel plugin"
+fi
+if [[ $WATCH -eq 1 ]]; then
+  echo "  watcher:  $WATCH_DIR. Start the watcher session from that folder with:"
+  echo "            cd '$WATCH_DIR' && CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude --dangerously-load-development-channels plugin:claudetunnel@claudetunnel"
+fi
 echo "Uninstall with: $PLUGIN_ROOT/scripts/uninstall.sh $HANDLE"

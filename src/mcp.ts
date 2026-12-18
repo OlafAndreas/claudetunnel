@@ -1,4 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
@@ -6,17 +8,23 @@ import { REPLY_CHOICES, type ReplyChoice } from './protocol.js';
 import type { InboxItem, State } from './daemon.js';
 
 /**
- * True in the watcher folder. That folder also loads the user-scope tools entry, so the folder is checked here as well
- * as the watch flag. Set by the installer as CLAUDETUNNEL_WATCH_DIR.
+ * The watcher folder: CLAUDETUNNEL_WATCH_DIR if set, else `watcher` in the home folder. A session started there
+ * is a watcher, so the one-watcher rule is about where Claude is started. The plugin cannot give each folder its own
+ * entry, so the folder decides.
  */
 function inWatcherFolder(): boolean {
-  const dir = process.env.CLAUDETUNNEL_WATCH_DIR;
-  if (!dir) return false;
+  const home = process.env.CLAUDETUNNEL_HOME ?? join(homedir(), '.claudetunnel');
+  const dir = process.env.CLAUDETUNNEL_WATCH_DIR ?? join(home, 'watcher');
   try {
     return realpathSync(process.cwd()) === realpathSync(dir);
   } catch {
     return false;
   }
+}
+
+/** A watcher pushes channel notices and has no reply tool. It is a watch-flag session or one started in the watcher folder. */
+export function isWatcher(opts: McpOptions): boolean {
+  return opts.watch === true || inWatcherFolder();
 }
 
 export interface McpOptions {
@@ -61,7 +69,7 @@ export async function createMcpServer(statePath: string, opts: McpOptions = {}):
     { name: 'claudetunnel', version: '0.1.0' },
     {
       supportedProtocolVersions: ['2025-11-25', '2025-06-18'],
-      ...(opts.watch ? { capabilities: { experimental: { 'claude/channel': {} } } } : {}),
+      ...(isWatcher(opts) ? { capabilities: { experimental: { 'claude/channel': {} } } } : {}),
     },
   );
 
@@ -168,7 +176,7 @@ export async function createMcpServer(statePath: string, opts: McpOptions = {}):
 
   // A watcher has no reply tool. It reads orders and tells its human; the human's session sends the answer.
   // A free-form reply could carry a decision, so the restriction is on the tool, not on the choice value.
-  if (!opts.watch && !inWatcherFolder()) {
+  if (!isWatcher(opts)) {
     server.registerTool(
       'reply',
       {
@@ -241,7 +249,7 @@ export async function watchInbox(server: McpServer, statePath: string, signal: A
 export async function serveMcp(statePath: string, opts: McpOptions = {}): Promise<void> {
   const server = await createMcpServer(statePath, opts);
   await server.connect(new StdioServerTransport());
-  if (opts.watch) {
+  if (isWatcher(opts)) {
     const ctrl = new AbortController();
     // Claude Code closes stdin when the session ends. Stop the loop with it, so the process exits.
     process.stdin.on('end', () => {

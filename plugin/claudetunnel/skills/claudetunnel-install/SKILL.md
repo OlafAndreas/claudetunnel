@@ -36,7 +36,7 @@ The installer is `scripts/install.sh` in this plugin's folder, the folder that c
 
 ## Watcher
 
-Watcher setup is not available in this version of the plugin. If the user asks for it, say so and don't pass `--watch`.
+Only one session per person should be the watcher. Ask the user whether this Mac should have one. If yes, pass `--watch` to the installer. It creates a watcher folder, and the installer prints the command that starts the watcher session from that folder. Claude Code asks the user to approve the server and the development channel. Those approvals are the user's; tell them what to choose and don't approve anything yourself.
 
 ## Uninstall
 

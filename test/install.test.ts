@@ -41,13 +41,14 @@ describe('plugin installer (dry run, no changes made)', () => {
     assert.ok(!out.includes('claude mcp'), out);
   });
 
-  it('refuses --watch until the plugin supports it', () => {
-    const res = spawnSync('bash', [INSTALL, 'testhandle', '--dry-run', '--watch'], {
-      env: { ...process.env, CLAUDETUNNEL_HOME: home },
-      encoding: 'utf8',
-    });
-    assert.notEqual(res.status, 0);
-    assert.ok(res.stderr.includes('--watch is not supported'), res.stderr);
+  it('with --watch, creates the watcher folder and prints how to start the watcher', () => {
+    const out = dryRun('--watch');
+    assert.ok(out.includes(`[dry-run] mkdir -p ${join(home, 'watcher')}`), out);
+    assert.ok(out.includes('--dangerously-load-development-channels plugin:claudetunnel@claudetunnel'), out);
+  });
+
+  it('without --watch, no watcher folder is planned', () => {
+    assert.ok(!dryRun().includes('watcher'), dryRun());
   });
 
   it('reports that nothing was changed', () => {

@@ -3854,8 +3854,8 @@ var require_websocket_server = __commonJS({
 });
 
 // src/cli.ts
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { homedir as homedir2 } from "node:os";
+import { join as join2 } from "node:path";
 import { existsSync as existsSync3, readdirSync } from "node:fs";
 
 // src/daemon.ts
@@ -4484,6 +4484,8 @@ function sendJson(res, status, body) {
 
 // src/mcp.ts
 import { existsSync, readFileSync as readFileSync2, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 // node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
 var __create2 = Object.create;
@@ -27831,13 +27833,16 @@ function toError(value) {
 
 // src/mcp.ts
 function inWatcherFolder() {
-  const dir = process.env.CLAUDETUNNEL_WATCH_DIR;
-  if (!dir) return false;
+  const home2 = process.env.CLAUDETUNNEL_HOME ?? join(homedir(), ".claudetunnel");
+  const dir = process.env.CLAUDETUNNEL_WATCH_DIR ?? join(home2, "watcher");
   try {
     return realpathSync(process.cwd()) === realpathSync(dir);
   } catch {
     return false;
   }
+}
+function isWatcher(opts) {
+  return opts.watch === true || inWatcherFolder();
 }
 function makeApi(statePath) {
   if (!existsSync(statePath)) throw new Error(`no state at ${statePath}; run init first`);
@@ -27863,7 +27868,7 @@ async function createMcpServer(statePath, opts = {}) {
     { name: "claudetunnel", version: "0.1.0" },
     {
       supportedProtocolVersions: ["2025-11-25", "2025-06-18"],
-      ...opts.watch ? { capabilities: { experimental: { "claude/channel": {} } } } : {}
+      ...isWatcher(opts) ? { capabilities: { experimental: { "claude/channel": {} } } } : {}
     }
   );
   server.registerTool(
@@ -27951,7 +27956,7 @@ async function createMcpServer(statePath, opts = {}) {
     },
     ({ after, timeout_seconds }) => run(() => api("GET", `/wait?after=${after ?? 0}&timeout=${timeout_seconds ?? 25}`))
   );
-  if (!opts.watch && !inWatcherFolder()) {
+  if (!isWatcher(opts)) {
     server.registerTool(
       "reply",
       {
@@ -28006,7 +28011,7 @@ async function watchInbox(server, statePath, signal) {
 async function serveMcp(statePath, opts = {}) {
   const server = await createMcpServer(statePath, opts);
   await server.connect(new StdioServerTransport());
-  if (opts.watch) {
+  if (isWatcher(opts)) {
     const ctrl = new AbortController();
     process.stdin.on("end", () => {
       ctrl.abort();
@@ -29524,8 +29529,8 @@ async function serveSkills() {
 }
 
 // src/cli.ts
-var home = process.env.CLAUDETUNNEL_HOME ?? join(homedir(), ".claudetunnel");
-var statePathFor = (handle) => join(home, `${handle}.json`);
+var home = process.env.CLAUDETUNNEL_HOME ?? join2(homedir2(), ".claudetunnel");
+var statePathFor = (handle) => join2(home, `${handle}.json`);
 function onlyHandle() {
   const handles = existsSync3(home) ? readdirSync(home).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : [];
   if (handles.length !== 1) throw new Error(`expected one handle in ${home}, found ${handles.length}; pass the handle`);

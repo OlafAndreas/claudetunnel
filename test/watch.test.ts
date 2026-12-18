@@ -1,7 +1,7 @@
 process.env.CLAUDETUNNEL_KEYSTORE = 'file'; // tests keep identities in the state file, not the Keychain
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
@@ -74,6 +74,33 @@ describe('channel watch', () => {
     } finally {
       if (before === undefined) delete process.env.CLAUDETUNNEL_WATCH_DIR;
       else process.env.CLAUDETUNNEL_WATCH_DIR = before;
+    }
+  });
+
+  it('a session started in the watcher folder is a watcher, without the flag', async () => {
+    const saved = { cwd: process.cwd(), home: process.env.CLAUDETUNNEL_HOME, dir: process.env.CLAUDETUNNEL_WATCH_DIR };
+    const folderHome = mkdtempSync(join(tmpdir(), 'claudetunnel-home-'));
+    const watcher = join(folderHome, 'watcher');
+    mkdirSync(watcher);
+    delete process.env.CLAUDETUNNEL_WATCH_DIR;
+    process.env.CLAUDETUNNEL_HOME = folderHome;
+    process.chdir(watcher);
+    try {
+      const server = await createMcpServer(statePath);
+      const [c, s] = InMemoryTransport.createLinkedPair();
+      const client = new Client({ name: 't', version: '0' });
+      await Promise.all([server.connect(s), client.connect(c)]);
+      assert.ok(client.getServerCapabilities()?.experimental?.['claude/channel']);
+      const { tools } = await client.listTools();
+      assert.ok(!tools.some((t) => t.name === 'reply'));
+      await client.close();
+    } finally {
+      process.chdir(saved.cwd);
+      if (saved.home === undefined) delete process.env.CLAUDETUNNEL_HOME;
+      else process.env.CLAUDETUNNEL_HOME = saved.home;
+      if (saved.dir === undefined) delete process.env.CLAUDETUNNEL_WATCH_DIR;
+      else process.env.CLAUDETUNNEL_WATCH_DIR = saved.dir;
+      rmSync(folderHome, { recursive: true, force: true });
     }
   });
 
