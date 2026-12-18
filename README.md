@@ -22,7 +22,7 @@ For agents: see [docs/for-agents.md](docs/for-agents.md).
 ClaudeTunnel ships as a Claude Code plugin. The plugin provides the MCP servers and an install skill. Requirements: macOS, Node 22 or later, Claude Code 2.1.331 or later (tested on 2.1.352).
 
 ```sh
-/plugin marketplace add <owner>/<repo>        # the repo that holds .claude-plugin/marketplace.json
+/plugin marketplace add OlafAndreas/claudetunnel
 /plugin install claudetunnel@claudetunnel
 ```
 
