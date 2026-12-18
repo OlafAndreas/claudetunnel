@@ -1,0 +1,32 @@
+{
+  "name": "claudetunnel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PoC: E2E encrypted order handover between people's Claude sessions",
+  "type": "module",
+  "scripts": {
+    "hub": "wrangler dev --port 8787",
+    "hub:deploy": "wrangler deploy",
+    "daemon": "tsx src/cli.ts daemon",
+    "mcp": "tsx src/cli.ts mcp",
+    "init": "tsx src/cli.ts init",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p cloudflare",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ws": "^8.23.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

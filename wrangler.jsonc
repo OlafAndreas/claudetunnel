@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "claudetunnel-hub",
+  "main": "cloudflare/src/index.ts",
+  "compatibility_date": "2026-12-18",
+  "vars": { "JURISDICTION": "eu" },
+  "durable_objects": {
+    "bindings": [{ "name": "HANDLES", "class_name": "Handle" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Handle"] }]
+}
