@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { Daemon } from '../src/daemon.js';
 import { createMcpServer, watchInbox, channelNotice } from '../src/mcp.js';
 
@@ -40,9 +39,9 @@ describe('channel watch', () => {
   });
 
   it('declares the channel capability only when watching', async () => {
-    const plain = createMcpServer(statePath);
-    const watching = createMcpServer(statePath, { watch: true });
-    const caps = async (server: ReturnType<typeof createMcpServer>) => {
+    const plain = await createMcpServer(statePath);
+    const watching = await createMcpServer(statePath, { watch: true });
+    const caps = async (server: Awaited<ReturnType<typeof createMcpServer>>) => {
       const [c, s] = InMemoryTransport.createLinkedPair();
       const client = new Client({ name: 't', version: '0' });
       await Promise.all([server.connect(s), client.connect(c)]);
@@ -57,7 +56,7 @@ describe('channel watch', () => {
   it('pushes one notice per new inbox item, without order or reply text in it', async () => {
     daemon.addInbox({ kind: 'order', from: 'bob', summary: 'old order, announced before watching' });
 
-    const server = createMcpServer(statePath, { watch: true });
+    const server = await createMcpServer(statePath, { watch: true });
     const events: Event[] = [];
     const [c, s] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'watcher', version: '0' });

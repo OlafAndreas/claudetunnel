@@ -3,14 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { Daemon } from '../src/daemon.js';
 import { createMcpServer } from '../src/mcp.js';
 
 type Result = { isError?: boolean; content: { type: string; text: string }[] };
 
-describe('MCP server (v1 SDK) over the daemon local API', () => {
+describe('MCP server (v2 SDK) over the daemon local API', () => {
   let home: string;
   let daemon: Daemon;
   let client: Client;
@@ -27,7 +26,7 @@ describe('MCP server (v1 SDK) over the daemon local API', () => {
     daemon = Daemon.create({ statePath, handle: 'alice', hubUrl: 'http://127.0.0.1:1', localPort: 0 });
     await daemon.startLocalApi();
 
-    const server = createMcpServer(statePath);
+    const server = await createMcpServer(statePath);
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: 'test', version: '0.0.1' });
     await Promise.all([server.connect(serverSide), client.connect(clientSide)]);

@@ -6,6 +6,7 @@ import { Daemon, registerIdentity } from './daemon.js';
 import { publicOf } from './crypto.js';
 import { HANDLE_RE } from './protocol.js';
 import { serveMcp } from './mcp.js';
+import { serveSkills } from './skills.js';
 
 const home = process.env.CLAUDETUNNEL_HOME ?? join(homedir(), '.claudetunnel');
 const statePathFor = (handle: string) => join(home, `${handle}.json`);
@@ -47,8 +48,13 @@ async function main(): Promise<void> {
       return;
     }
 
+    case 'skills': {
+      await serveSkills();
+      return;
+    }
+
     default:
-      console.error('commands: init <handle> --hub <url> --port <n> | daemon <handle> | mcp <handle> [--watch]');
+      console.error('commands: init <handle> --hub <url> --port <n> | daemon <handle> | mcp <handle> [--watch] | skills');
       process.exitCode = 1;
   }
 }

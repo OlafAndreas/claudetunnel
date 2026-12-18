@@ -23,6 +23,12 @@ else
   echo "no LaunchAgent for $HANDLE"
 fi
 
+if claude mcp remove claudetunnel-skills --scope user >/dev/null 2>&1; then
+  echo "removed claudetunnel-skills from Claude Code (user scope)"
+else
+  echo "no claudetunnel-skills entry in Claude Code (user scope)"
+fi
+
 if claude mcp remove claudetunnel --scope user >/dev/null 2>&1; then
   echo "removed claudetunnel from Claude Code (user scope)"
 else

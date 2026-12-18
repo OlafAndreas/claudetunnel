@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { McpServer } from '@modelcontextprotocol/server';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import { REPLY_CHOICES, type ReplyChoice } from './protocol.js';
 import type { InboxItem, State } from './daemon.js';
@@ -35,16 +35,20 @@ function makeApi(statePath: string): { api: Api; handle: string } {
  * MCP server for one Claude session. It holds no keys and no connection; it talks to the
  * daemon that owns this handle, over the daemon's local API on 127.0.0.1.
  */
-export function createMcpServer(statePath: string, opts: McpOptions = {}): McpServer {
+export async function createMcpServer(statePath: string, opts: McpOptions = {}): Promise<McpServer> {
   const { api, handle } = makeApi(statePath);
 
   const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }] });
   const run = (fn: () => Promise<unknown>) =>
     fn().then(text, (e: Error) => ({ content: [{ type: 'text' as const, text: e.message }], isError: true }));
 
+  // Only 2025-era protocol versions: channel notifications need the legacy handshake, which the 2026 revision lacks.
   const server = new McpServer(
     { name: 'claudetunnel', version: '0.1.0' },
-    opts.watch ? { capabilities: { experimental: { 'claude/channel': {} } } } : undefined,
+    {
+      supportedProtocolVersions: ['2025-11-25', '2025-06-18'],
+      ...(opts.watch ? { capabilities: { experimental: { 'claude/channel': {} } } } : {}),
+    },
   );
 
   server.registerTool(
@@ -208,7 +212,7 @@ export async function watchInbox(server: McpServer, statePath: string, signal: A
 }
 
 export async function serveMcp(statePath: string, opts: McpOptions = {}): Promise<void> {
-  const server = createMcpServer(statePath, opts);
+  const server = await createMcpServer(statePath, opts);
   await server.connect(new StdioServerTransport());
   if (opts.watch) {
     const ctrl = new AbortController();

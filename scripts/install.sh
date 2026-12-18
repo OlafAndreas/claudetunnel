@@ -79,6 +79,9 @@ MCP_ARGS=("$TSX" "$CLI" mcp "$HANDLE")
 [[ $WATCH -eq 1 ]] && MCP_ARGS+=(--watch)
 run claude mcp remove claudetunnel --scope user >/dev/null 2>&1 || true
 run claude mcp add --scope user claudetunnel -e "CLAUDETUNNEL_HOME=$STATE_HOME" -- "${MCP_ARGS[@]}"
+# Skills run on their own entry: the skills extension needs the 2026 protocol, the tools and channels the 2025 one.
+run claude mcp remove claudetunnel-skills --scope user >/dev/null 2>&1 || true
+run claude mcp add --scope user claudetunnel-skills -- "$TSX" "$CLI" skills
 
 # 3. Daemon as a LaunchAgent: starts at login, restarts if it exits
 mkdir -p "$LOG_DIR" "$HOME/Library/LaunchAgents"
