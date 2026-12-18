@@ -80,7 +80,8 @@ fi
 # 2. MCP servers in Claude Code. Remove first so re-running updates the entry.
 # The user-scope tools entry never has --watch: every session would otherwise become a watcher.
 run claude mcp remove claudetunnel --scope user >/dev/null 2>&1 || true
-run claude mcp add --scope user claudetunnel -e "CLAUDETUNNEL_HOME=$STATE_HOME" -- "$TSX" "$CLI" mcp "$HANDLE"
+# The watcher folder also loads this entry, so it is passed in: that server then has no reply tool there.
+run claude mcp add --scope user claudetunnel -e "CLAUDETUNNEL_HOME=$STATE_HOME" -e "CLAUDETUNNEL_WATCH_DIR=$WATCH_DIR" -- "$TSX" "$CLI" mcp "$HANDLE"
 # Skills run on their own entry: the skills extension needs the 2026 protocol, the tools and channels the 2025 one.
 run claude mcp remove claudetunnel-skills --scope user >/dev/null 2>&1 || true
 run claude mcp add --scope user claudetunnel-skills -- "$TSX" "$CLI" skills

@@ -1,9 +1,23 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import { REPLY_CHOICES, type ReplyChoice } from './protocol.js';
 import type { InboxItem, State } from './daemon.js';
+
+/**
+ * True in the watcher folder. That folder also loads the user-scope tools entry, so the folder is checked here as well
+ * as the watch flag. Set by the installer as CLAUDETUNNEL_WATCH_DIR.
+ */
+function inWatcherFolder(): boolean {
+  const dir = process.env.CLAUDETUNNEL_WATCH_DIR;
+  if (!dir) return false;
+  try {
+    return realpathSync(process.cwd()) === realpathSync(dir);
+  } catch {
+    return false;
+  }
+}
 
 export interface McpOptions {
   /** Push a channel notification for each new inbox item. Only the watcher session should set this. */
@@ -154,7 +168,7 @@ export async function createMcpServer(statePath: string, opts: McpOptions = {}):
 
   // A watcher has no reply tool. It reads orders and tells its human; the human's session sends the answer.
   // A free-form reply could carry a decision, so the restriction is on the tool, not on the choice value.
-  if (!opts.watch) {
+  if (!opts.watch && !inWatcherFolder()) {
     server.registerTool(
       'reply',
       {

@@ -65,6 +65,16 @@ describe('channel watch', () => {
     };
     assert.ok((await names(await createMcpServer(statePath))).includes('reply'));
     assert.ok(!(await names(await createMcpServer(statePath, { watch: true }))).includes('reply'));
+
+    // The user-scope entry in the watcher folder has no watch flag, so the folder check must hold it back.
+    const before = process.env.CLAUDETUNNEL_WATCH_DIR;
+    process.env.CLAUDETUNNEL_WATCH_DIR = process.cwd();
+    try {
+      assert.ok(!(await names(await createMcpServer(statePath))).includes('reply'));
+    } finally {
+      if (before === undefined) delete process.env.CLAUDETUNNEL_WATCH_DIR;
+      else process.env.CLAUDETUNNEL_WATCH_DIR = before;
+    }
   });
 
   it('pushes one notice per new inbox item, without order or reply text in it', async () => {
