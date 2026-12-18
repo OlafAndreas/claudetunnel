@@ -1,6 +1,6 @@
 {
   "name": "claudetunnel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Hand orders between people's Claude sessions, end to end encrypted. Humans decide what to do with incoming orders.",
   "author": { "name": "OlafAndreas" },
   "license": "UNLICENSED",
