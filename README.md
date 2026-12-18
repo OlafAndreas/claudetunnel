@@ -131,7 +131,7 @@ The tests cover: a re-delivered message, the same after a daemon restart, a tamp
 - **Jurisdiction is not enforced locally.** Local `workerd` does not implement jurisdiction restrictions, so `npm run hub` and the tests run unrestricted. The EU pin only applies on deploy. The Worker refuses to run when `JURISDICTION` is not `eu` outside test mode.
 - **Norway (EEA) membership of the `eu` jurisdiction is unverified.** Cloudflare documents "eu" as "The European Union" and does not list countries. Durable Object IDs are also logged outside the jurisdiction for billing and debugging.
 - **Deployed.** The hub runs at `https://claudetunnel-hub.olaf-ovrum.workers.dev` (worker `claudetunnel-hub`, jurisdiction `eu`). The default in the installer is this hub. Anyone else installing needs a hub they trust, passed with `--hub`.
-- **Not yet shared.** The repo has no git remote, so the marketplace can't be added from another machine yet.
+- **Private repo.** The repo at `OlafAndreas/claudetunnel` is private, so others need access before they can add the marketplace.
 - **Strict ordering.** A message that arrives after a later one from the same sender is rejected as a replay. Gaps are not yet shown to the human. The hub is FIFO in the PoC.
 - **Private keys on macOS are in the login Keychain**, one item per state file (service `claudetunnel`). The state file keeps only the public identity. Other systems are not supported by the installer yet.
 - **Directory is first-come.** The hub can refuse service or register a handle first. A substituted key is caught at SAS comparison, not at lookup.
