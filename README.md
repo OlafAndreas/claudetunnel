@@ -2,6 +2,8 @@
 
 Hand an "order" from your Claude session to a colleague's, end-to-end encrypted, and get an answer back. Humans decide what to do with incoming orders. Nothing runs automatically.
 
+For agents: see [docs/for-agents.md](docs/for-agents.md).
+
 ## Layout
 
 | File | Role |
@@ -9,9 +11,13 @@ Hand an "order" from your Claude session to a colleague's, end-to-end encrypted,
 | `cloudflare/src/index.ts` | Hub: Worker + one Durable Object per handle (EU jurisdiction). Stores public keys, outbox (SQLite), hibernatable WebSockets. Holds no keys that can read messages. |
 | `wrangler.jsonc` | Worker config. `JURISDICTION: "eu"` pins every handle's object to the EU. |
 | `src/daemon.ts` | One per person and machine. Keys, contacts, inbox, replay checks, local API on 127.0.0.1. |
-| `src/mcp.ts` | MCP server (v1 SDK) started by each Claude session. Proxies tools to the daemon. With `--watch`, pushes a channel notification per new inbox item. |
+| `src/mcp.ts` | MCP server (v2 SDK, 2025 protocol) started by each Claude session. Proxies tools to the daemon. With `--watch`, pushes a channel notification per new inbox item. |
+| `src/skills.ts` | `skills` command: serves `skills/` over MCP on the 2026 protocol. No tools. |
 | `src/crypto.ts` | Ed25519 signatures, X25519 + HKDF contact key, ChaCha20-Poly1305, SAS. Node built-ins only. |
 | `src/protocol.ts` | Envelope format, templates, reply choices. |
+| `skills/claudetunnel-install/SKILL.md` | Install skill, served by the `claudetunnel-skills` MCP entry. |
+| `scripts/install.sh`, `scripts/uninstall.sh` | Install and remove the daemon (LaunchAgent) and both MCP entries on a Mac. |
+| `docs/for-agents.md` | Guide for agents: tools, contact flow, orders, safety rules. |
 | `test/tunnel.test.ts` | End-to-end flow plus replay, tamper, and auth-reuse attacks. |
 
 ## Run
@@ -33,19 +39,42 @@ npm run hub:deploy                                # wrangler deploy; needs a Clo
 
 Deploying publishes the Worker to your Cloudflare account. Run it only after reviewing `wrangler.jsonc`.
 
-Claude session MCP config (per person, points at their own handle):
-
-```json
-{ "mcpServers": { "claudetunnel": { "command": "npx", "args": ["tsx", "/path/to/ClaudeTunnel/src/cli.ts", "mcp", "alice"] } } }
-```
-
-**Watcher session.** Exactly one session per person should run with `--watch`. It gets a channel notification for each new inbox item and wakes up when one arrives. Start it with the channel flag (research preview):
+## Install on a Mac
 
 ```sh
+scripts/install.sh <handle> --dry-run             # show what it will do
+scripts/install.sh <handle> [--watch] [--watch-dir DIR]   # create keys (first time), register the handle, install
+scripts/uninstall.sh <handle> [--watch-dir DIR]   # remove the LaunchAgent and the MCP entries; keeps keys
+```
+
+Handles are 2–32 characters: lowercase letters, digits, `_` or `-`. Registration on the hub is permanent.
+
+The installer:
+1. Creates the keys and registers the handle, unless the state file already exists.
+2. Adds two MCP entries at user scope:
+   - `claudetunnel`: the tools, on the 2025 protocol, which channel notices need.
+   - `claudetunnel-skills`: the install skill, on the 2026 protocol. It runs as `/claudetunnel-skills:claudetunnel-install`.
+3. Installs a LaunchAgent that keeps the daemon running.
+
+With `--watch`, the installer also adds a project-scope `claudetunnel` entry with `--watch` in the watcher folder (default `~/Documents/Projects/ClaudeTunnel-watcher`, or `--watch-dir DIR`). Project scope overrides user scope, so only sessions started in that folder are watchers. The user-scope entry never has `--watch`.
+
+Claude session MCP config, if you add the entries by hand (per person, points at their own handle):
+
+```json
+{ "mcpServers": {
+  "claudetunnel": { "command": "npx", "args": ["tsx", "/path/to/ClaudeTunnel/src/cli.ts", "mcp", "alice"] },
+  "claudetunnel-skills": { "command": "npx", "args": ["tsx", "/path/to/ClaudeTunnel/src/cli.ts", "skills"] }
+} }
+```
+
+**Watcher session.** Exactly one session per person should run as the watcher, from the watcher folder. It gets a channel notification for each new inbox item and wakes up when one arrives. Start it with the channel flag (research preview):
+
+```sh
+cd ~/Documents/Projects/ClaudeTunnel-watcher
 CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude --dangerously-load-development-channels server:claudetunnel
 ```
 
-The watcher's `.mcp.json` entry has `"args": [..., "mcp", "alice", "--watch"]`. Claude Code asks for approval of the server, and for the development channel, the first time.
+Claude Code asks for approval of the server, and for the development channel, the first time.
 
 Notifications carry only the kind, the sender's handle, and the inbox number. The model reads the item with `list_inbox` and does not act on it.
 
@@ -56,6 +85,8 @@ Notifications carry only the kind, the sender's handle, and the inbox number. Th
 **Orders.** `send_order` with a template id and fields. The receiver sees it in `list_inbox`. Nothing acts on it automatically. The human replies with `reply` (`accept`, `hold`, `decline`, `needs-info`, `done`, `other` + text).
 
 **Encryption.** Each contact pair derives a ChaCha20-Poly1305 key from X25519 plus HKDF. Associated data binds the envelope header (id, from, to, seq, ts, kind), so a ciphertext cannot be moved to another message.
+
+**MCP protocol revisions.** The tools and channel notices need the 2025 revision, where the server negotiates on `initialize`. The skills extension needs the 2026 revision, so it has its own entry (`skills`). Channel registration on the 2025 revision was confirmed in the Claude Code log on 2026-12-18.
 
 ## Replay defence
 
@@ -82,3 +113,4 @@ The tests cover: a re-delivered message, the same after a daemon restart, a tamp
 - **Templates are hard-coded** in `src/protocol.ts`.
 - **Hibernation sockets.** The newest connection per handle wins; older ones are closed with code 4000.
 - **Watcher wake-up** depends on a research-preview feature (channels), which needs the development flag and per-project approval. Tested on Claude Code 2.1.352: an idle session woke on an event and reported an order without acting on it. Not yet tested: an order arriving while the session is mid-turn.
+- **Watcher approval is per folder.** The watcher folder's project entry is used only after Claude Code approves that folder and its servers. Until that happens, `claude mcp get` in that folder still shows the user entry. Check with a session started in the folder.

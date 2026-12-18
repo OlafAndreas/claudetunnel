@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # One-command install for a person's machine (macOS).
 #
-#   scripts/install.sh <handle> [--hub URL] [--port N] [--watch] [--dry-run]
+#   scripts/install.sh <handle> [--hub URL] [--port N] [--watch] [--watch-dir DIR] [--dry-run]
 #
 # Does three things:
 #   1. Creates the handle's keys and registers it on the hub (once; skipped if the state exists).
 #   2. Adds the MCP server to Claude Code at user scope, so every session has the tools.
 #   3. Installs a LaunchAgent that keeps the daemon running and starts it at login.
 #
-# With --watch, the MCP server also pushes channel notices. Start that session with:
-#   CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude --dangerously-load-development-channels server:claudetunnel
+# With --watch, a project-scope entry with channel notices is added for DIR (default
+# ~/Documents/Projects/ClaudeTunnel-watcher). Only sessions started in DIR are watchers. Start that session with:
+#   cd DIR && CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude --dangerously-load-development-channels server:claudetunnel
 
 set -euo pipefail
 
@@ -19,21 +20,23 @@ HUB="$HUB_DEFAULT"
 PORT="8790"
 WATCH=0
 DRY=0
+WATCH_DIR="$HOME/Documents/Projects/ClaudeTunnel-watcher"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --hub) HUB="$2"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
     --watch) WATCH=1; shift ;;
+    --watch-dir) WATCH_DIR="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     -*) echo "unknown option: $1" >&2; exit 1 ;;
     *) HANDLE="$1"; shift ;;
   esac
 done
 
 if [[ -z "$HANDLE" ]]; then
-  echo "usage: scripts/install.sh <handle> [--hub URL] [--port N] [--watch] [--dry-run]" >&2
+  echo "usage: scripts/install.sh <handle> [--hub URL] [--port N] [--watch] [--watch-dir DIR] [--dry-run]" >&2
   exit 1
 fi
 if [[ ! "$HANDLE" =~ ^[a-z0-9_-]{2,32}$ ]]; then
@@ -74,14 +77,20 @@ else
   run "$TSX" "$CLI" init "$HANDLE" --hub "$HUB" --port "$PORT"
 fi
 
-# 2. MCP server in Claude Code, user scope. Remove first so re-running updates the entry.
-MCP_ARGS=("$TSX" "$CLI" mcp "$HANDLE")
-[[ $WATCH -eq 1 ]] && MCP_ARGS+=(--watch)
+# 2. MCP servers in Claude Code. Remove first so re-running updates the entry.
+# The user-scope tools entry never has --watch: every session would otherwise become a watcher.
 run claude mcp remove claudetunnel --scope user >/dev/null 2>&1 || true
-run claude mcp add --scope user claudetunnel -e "CLAUDETUNNEL_HOME=$STATE_HOME" -- "${MCP_ARGS[@]}"
+run claude mcp add --scope user claudetunnel -e "CLAUDETUNNEL_HOME=$STATE_HOME" -- "$TSX" "$CLI" mcp "$HANDLE"
 # Skills run on their own entry: the skills extension needs the 2026 protocol, the tools and channels the 2025 one.
 run claude mcp remove claudetunnel-skills --scope user >/dev/null 2>&1 || true
 run claude mcp add --scope user claudetunnel-skills -- "$TSX" "$CLI" skills
+
+# The watcher is a project-scope entry in WATCH_DIR, which overrides the user-scope entry there (local > project > user).
+if [[ $WATCH -eq 1 ]]; then
+  run mkdir -p "$WATCH_DIR"
+  run bash -c "cd '$WATCH_DIR' && claude mcp remove claudetunnel --scope project >/dev/null 2>&1 || true"
+  run bash -c "cd '$WATCH_DIR' && claude mcp add --scope project claudetunnel -e 'CLAUDETUNNEL_HOME=$STATE_HOME' -- '$TSX' '$CLI' mcp '$HANDLE' --watch"
+fi
 
 # 3. Daemon as a LaunchAgent: starts at login, restarts if it exits
 mkdir -p "$LOG_DIR" "$HOME/Library/LaunchAgents"
@@ -118,7 +127,10 @@ if [[ $DRY -eq 1 ]]; then
   echo "$PLIST_BODY" | sed 's/^/    /'
   echo "[dry-run] launchctl bootout + bootstrap gui/$(id -u) $PLIST"
 else
-  [[ -f "$PLIST" ]] && launchctl bootout "gui/$(id -u)/$AGENT" >/dev/null 2>&1 || true
+  if [[ -f "$PLIST" ]]; then
+    launchctl bootout "gui/$(id -u)/$AGENT" >/dev/null 2>&1 || true
+    sleep 2  # bootout is asynchronous; bootstrap right after it fails with an I/O error
+  fi
   printf '%s\n' "$PLIST_BODY" > "$PLIST"
   launchctl bootstrap "gui/$(id -u)" "$PLIST"
 fi
@@ -127,9 +139,9 @@ echo
 if [[ $DRY -eq 1 ]]; then echo "dry run: nothing was changed"; exit 0; fi
 echo "installed for $HANDLE"
 echo "  daemon:   LaunchAgent $AGENT (log: $LOG_DIR/$HANDLE.log)"
-echo "  MCP:      claudetunnel in Claude Code (user scope)"
+echo "  MCP:      claudetunnel and claudetunnel-skills in Claude Code (user scope)"
 if [[ $WATCH -eq 1 ]]; then
-  echo "  watcher:  start Claude with"
-  echo "            CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude --dangerously-load-development-channels server:claudetunnel"
+  echo "  watcher:  project entry in $WATCH_DIR. Start the watcher from that folder with"
+  echo "            cd '$WATCH_DIR' && CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude --dangerously-load-development-channels server:claudetunnel"
 fi
 echo "Uninstall with: scripts/uninstall.sh $HANDLE"
