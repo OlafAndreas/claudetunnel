@@ -19,20 +19,30 @@ For agents: see [docs/for-agents.md](docs/for-agents.md).
 
 ## Install (plugin)
 
-ClaudeTunnel ships as a Claude Code plugin. The plugin provides the MCP servers and an install skill. Requirements: macOS, Node 22 or later, Claude Code 2.1.331 or later (tested on 2.1.352).
+ClaudeTunnel ships as a Claude Code plugin. The plugin provides the MCP servers and an install skill. Requirements: macOS, Node 22 or later, Claude Code 2.1.275 or later for the one-step install (tested on 2.1.352).
+
+The marketplace repo is private. Your GitHub account needs read access to `OlafAndreas/claudetunnel`, and git must be able to clone it over SSH.
+
+**1. Install the plugin**, from any Claude session:
+
+```sh
+/plugin install claudetunnel --marketplace OlafAndreas/claudetunnel
+```
+
+This adds the marketplace and installs the plugin in one step. To do it in two steps instead:
 
 ```sh
 /plugin marketplace add OlafAndreas/claudetunnel
 /plugin install claudetunnel@claudetunnel
 ```
 
-Then, in a Claude session, run the install skill:
+**2. Run the install skill**, in a Claude session:
 
 ```
 /claudetunnel:claudetunnel-install
 ```
 
-The skill asks for a handle, runs a dry run, and runs the real install after you confirm. The installer:
+The skill asks for a handle, runs a dry run, and runs the real install after you confirm. Then restart Claude Code so the plugin's MCP servers start. The installer:
 
 1. Creates the keys (in the login Keychain) and registers the handle on the hub, unless the handle already has keys on this Mac.
 2. Installs a LaunchAgent that keeps the daemon running and starts it at login. The daemon runs from a copy of the plugin's CLI in `~/.claudetunnel/bin`, so plugin updates don't break it.
