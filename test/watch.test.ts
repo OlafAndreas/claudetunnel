@@ -1,3 +1,4 @@
+process.env.CLAUDETUNNEL_KEYSTORE = 'file'; // tests keep identities in the state file, not the Keychain
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -51,6 +52,23 @@ describe('channel watch', () => {
     };
     assert.equal((await caps(plain))?.['claude/channel'], undefined);
     assert.ok((await caps(watching))?.['claude/channel']);
+  });
+
+  it('a watcher may only reply with clarification choices', async () => {
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    const server = await createMcpServer(statePath, { watch: true });
+    const client = new Client({ name: 'watcher', version: '0' });
+    await Promise.all([server.connect(s), client.connect(c)]);
+    const reply = (choice: string) =>
+      client.callTool({ name: 'reply', arguments: { orderId: 'none', choice, text: 'x' } }).then(
+        (r) => ({ isError: r.isError, text: (r.content as { text: string }[])[0].text }),
+        (e: Error) => ({ isError: true, text: e.message }),
+      );
+    assert.equal((await reply('accept')).isError, true);
+    assert.equal((await reply('decline')).isError, true);
+    const clarify = await reply('needs-info');
+    assert.ok(!/invalid|enum/i.test(clarify.text), clarify.text);
+    await client.close();
   });
 
   it('pushes one notice per new inbox item, without order or reply text in it', async () => {

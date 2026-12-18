@@ -1,3 +1,4 @@
+process.env.CLAUDETUNNEL_KEYSTORE = 'file'; // tests keep identities in the state file, not the Keychain
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -5,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { WebSocket } from 'ws';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { Daemon, registerIdentity, type InboxItem } from '../src/daemon.js';
+import { createMcpServer, watchInbox } from '../src/mcp.js';
 import { publicOf, sas, signData } from '../src/crypto.js';
 import { authString, type Envelope, type ServerMsg } from '../src/protocol.js';
 
@@ -110,6 +113,24 @@ describe('claudetunnel PoC on Cloudflare', () => {
       () => alice.st.contacts.bob?.status === 'active' && bob.st.contacts.alice?.status === 'active',
       'both active',
     );
+  });
+
+  it('a request cancelled before accept is removed on both sides', async () => {
+    const carol = Daemon.create({ statePath: join(home, 'carol.json'), handle: 'carol', hubUrl, localPort: 0 });
+    await registerIdentity(hubUrl, 'carol', publicOf(carol.st.identity));
+    carol.connect();
+    try {
+      await waitFor(() => carol.connected, 'carol authenticated');
+      await alice.requestContact('carol');
+      await waitFor(() => carol.st.contacts.alice?.status === 'incoming-request', 'carol sees request');
+
+      alice.cancelRequest('carol');
+      await waitFor(() => carol.st.contacts.alice === undefined, 'carol drops the request');
+      assert.equal(alice.st.contacts.carol, undefined, 'alice drops her request');
+      assert.ok(carol.st.inbox.some((i) => i.summary === 'alice cancelled the contact request'));
+    } finally {
+      carol.disconnect();
+    }
   });
 
   it('delivers an encrypted order to the inbox and routes a reply back', async () => {
@@ -221,6 +242,33 @@ describe('claudetunnel PoC on Cloudflare', () => {
       assert.equal(body.contacts.bob, 'active');
     } finally {
       await alice.stopLocalApi();
+    }
+  });
+
+  it('a watcher session on bob is notified of an order from the hub, without its text', async () => {
+    await bob.startLocalApi();
+    const statePath = join(home, 'bob.json');
+    const server = await createMcpServer(statePath, { watch: true });
+    const notices: { content: string; meta: Record<string, string> }[] = [];
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'bob-watcher', version: '0' });
+    client.fallbackNotificationHandler = async (n) => {
+      if (n.method === 'notifications/claude/channel') notices.push(n.params as never);
+    };
+    await Promise.all([server.connect(s), client.connect(c)]);
+    const ctrl = new AbortController();
+    void watchInbox(server, statePath, ctrl.signal);
+    try {
+      await sleep(300); // let the watcher take its starting cursor before the order is sent
+      await alice.sendOrder('bob', 'verify-frontend', { repo: 'secret-repo', branch: 'b', steps: 's', expected: 'e' });
+      await waitFor(() => notices.length >= 1, 'watcher notified', 10000);
+      assert.equal(notices[0].meta.kind, 'order');
+      assert.equal(notices[0].meta.from, 'alice');
+      assert.ok(!notices[0].content.includes('secret-repo'), 'the notice carries no order fields');
+    } finally {
+      ctrl.abort();
+      await client.close();
+      await bob.stopLocalApi();
     }
   });
 });

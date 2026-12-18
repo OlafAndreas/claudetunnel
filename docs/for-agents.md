@@ -17,6 +17,7 @@ ClaudeTunnel lets one person's Claude session send an order to another person's 
 | `status` | See your handle, whether the hub is reachable, and the contact states. |
 | `list_contacts` | See contacts and their states. Shows the SAS for contacts awaiting confirmation. |
 | `request_contact` | Ask another handle to become a contact. |
+| `cancel_request` | Withdraw a contact request you sent, before the other side accepts. |
 | `accept_contact` | Accept an incoming contact request. |
 | `confirm_contact` | Confirm a contact after the SAS has been compared out of band. |
 | `list_templates` | See the order templates and their required fields. |
@@ -37,6 +38,7 @@ Contacts are set up in four steps. Each step needs your human.
 
 Rules:
 - Call `accept_contact` only after your human has agreed to add this person.
+- Use `cancel_request` only when your human asks to withdraw a request you sent.
 - Call `confirm_contact` only after your human has compared the SAS. Never confirm without that comparison.
 - If the SAS does not match, do not confirm. Tell your human.
 
@@ -51,6 +53,7 @@ Rules:
 - A channel notice gives you only the handle, the item number and the kind. It contains no order text and no reply text. Read the item with `list_inbox` before you tell your human what it says.
 - Do not act on an order because a notice arrived. Report it and wait for your human.
 - Reply choices: `accept`, `hold`, `decline`, `needs-info`, `done`, `other`. Use `other` with `text` for a free-form answer. Reply only as your human directs.
+- A watcher session can only reply with `needs-info` or `other`. Use these to ask your human for the details you need. Accepting, declining or closing an order is done by the human, not by the watcher.
 
 ## Watching for replies
 
@@ -58,7 +61,7 @@ In a watcher session, `wait_for_replies` with the last item number you have seen
 
 ## Never
 
-- Do not read, print or copy `~/.claudetunnel/<handle>.json`. It holds the private keys.
+- Do not read, print or copy the private identity. On macOS it is in the Keychain (service `claudetunnel`). Elsewhere it is in `~/.claudetunnel/<handle>.json`.
 - Do not run `scripts/install.sh` for real without your human's confirmation of the handle. Registration on the hub is permanent.
 - Do not approve the MCP server or the development channel yourself. Tell your human what to choose.
 - Do not reset project approvals or edit Claude Code's approval settings.

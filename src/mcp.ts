@@ -76,6 +76,15 @@ export async function createMcpServer(statePath: string, opts: McpOptions = {}):
   );
 
   server.registerTool(
+    'cancel_request',
+    {
+      description: 'Withdraw a contact request you sent, before the other side has accepted it.',
+      inputSchema: z.object({ peer: z.string() }),
+    },
+    ({ peer }) => run(() => api('DELETE', `/contacts/${encodeURIComponent(peer)}`)),
+  );
+
+  server.registerTool(
     'accept_contact',
     {
       description: 'Accept an incoming contact request. Only call after the human has agreed to add this person.',
@@ -143,13 +152,15 @@ export async function createMcpServer(statePath: string, opts: McpOptions = {}):
       run(() => api('GET', `/wait?after=${after ?? 0}&timeout=${timeout_seconds ?? 25}`)),
   );
 
+  // A watcher may only ask for clarification. Accepting, declining or closing an order stays with the human.
+  const choices: readonly ReplyChoice[] = opts.watch ? ['needs-info', 'other'] : REPLY_CHOICES;
   server.registerTool(
     'reply',
     {
-      description: `Answer an order in your inbox. Choices: ${REPLY_CHOICES.join(', ')}. Use "other" with text for free-form replies.`,
+      description: `Answer an order in your inbox. Choices: ${choices.join(', ')}. Use "other" with text for free-form replies.`,
       inputSchema: z.object({
         orderId: z.string(),
-        choice: z.enum(REPLY_CHOICES as unknown as [ReplyChoice, ...ReplyChoice[]]),
+        choice: z.enum(choices as unknown as [ReplyChoice, ...ReplyChoice[]]),
         text: z.string().optional(),
       }),
     },

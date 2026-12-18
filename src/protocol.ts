@@ -11,10 +11,10 @@ export const FRESHNESS_MS = 10 * 60 * 1000;
 
 export const SEEN_IDS_LIMIT = 5000;
 
-export type Kind = 'contact-request' | 'contact-accept' | 'contact-confirm' | 'order' | 'reply';
+export type Kind = 'contact-request' | 'contact-accept' | 'contact-cancel' | 'contact-confirm' | 'order' | 'reply';
 
-/** Handshake messages carry public keys only, so they are signed but not encrypted. */
-export const PLAINTEXT_KINDS: readonly Kind[] = ['contact-request', 'contact-accept'];
+/** Handshake messages carry public keys only, so they are signed but not encrypted. A cancel carries nothing. */
+export const PLAINTEXT_KINDS: readonly Kind[] = ['contact-request', 'contact-accept', 'contact-cancel'];
 
 export interface Envelope {
   v: 1;

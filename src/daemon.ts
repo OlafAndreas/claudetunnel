@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { renameSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { WebSocket } from 'ws';
+import { keychainAvailable, keychainGet, keychainSet } from './keystore.js';
 import {
   canonical,
   contactKey,
@@ -107,12 +108,13 @@ export class Daemon {
   ) {}
 
   static create(opts: { statePath: string; handle: string; hubUrl: string; localPort: number }): Daemon {
+    const identity = newIdentity();
     const st: State = {
       handle: opts.handle,
       hubUrl: opts.hubUrl,
       localPort: opts.localPort,
       localToken: randomBytes(24).toString('base64url'),
-      identity: newIdentity(),
+      identity,
       seqOut: {},
       seqIn: {},
       seenIds: [],
@@ -121,19 +123,36 @@ export class Daemon {
       inbox: [],
     };
     const d = new Daemon(opts.statePath, st);
+    if (keychainAvailable()) keychainSet(opts.statePath, JSON.stringify(identity));
     d.save();
     return d;
   }
 
   static load(statePath: string): Daemon {
-    return new Daemon(statePath, JSON.parse(readFileSync(statePath, 'utf8')) as State);
+    const st = JSON.parse(readFileSync(statePath, 'utf8')) as State;
+    const d = new Daemon(statePath, st);
+    if (!keychainAvailable()) return d;
+    if ('signPriv' in st.identity) {
+      // A state file from before the Keychain: store the keys first, then save the file without them.
+      keychainSet(statePath, JSON.stringify(st.identity));
+      d.save();
+    } else {
+      const stored = keychainGet(statePath);
+      if (!stored) throw new Error(`no identity in the Keychain for ${statePath}`);
+      st.identity = JSON.parse(stored) as Identity;
+    }
+    return d;
   }
 
-  /** Atomic write: temp file, then rename. Private keys are stored in the state file; mode 0600. */
+  /**
+   * Atomic write: temp file, then rename, mode 0600. With the Keychain, the file holds only the public
+   * identity and the private keys stay in the Keychain.
+   */
   save(): void {
     mkdirSync(dirname(this.statePath), { recursive: true });
+    const onDisk = keychainAvailable() ? { ...this.st, identity: publicOf(this.st.identity) as Identity } : this.st;
     const tmp = `${this.statePath}.tmp`;
-    writeFileSync(tmp, JSON.stringify(this.st, null, 2), { mode: 0o600 });
+    writeFileSync(tmp, JSON.stringify(onDisk, null, 2), { mode: 0o600 });
     renameSync(tmp, this.statePath);
   }
 
@@ -250,6 +269,15 @@ export class Daemon {
     };
     this.save();
     this.transmit(peer, 'contact-request', publicOf(this.st.identity));
+  }
+
+  /** Withdraws our request before the peer accepts. The peer drops its incoming request too. */
+  cancelRequest(peer: string): void {
+    this.requireContact(peer, 'outgoing-request');
+    // Send first: if the hub is unreachable, nothing changes and the request can be cancelled later.
+    this.transmit(peer, 'contact-cancel', {});
+    delete this.st.contacts[peer];
+    this.save();
   }
 
   acceptContact(peer: string): void {
@@ -393,6 +421,12 @@ export class Daemon {
         this.addInbox({ kind: 'contact', from, summary: `Contact request from ${from}` });
         return;
       }
+      case 'contact-cancel': {
+        if (!contact || contact.status !== 'incoming-request') throw new Error('cancel without a pending incoming request');
+        delete this.st.contacts[from];
+        this.addInbox({ kind: 'contact', from, summary: `${from} cancelled the contact request` });
+        return;
+      }
       case 'contact-accept': {
         const c = this.requireSyncContact(from, 'outgoing-request');
         const pk = payload as unknown as PublicIdentity;
@@ -470,7 +504,12 @@ export class Daemon {
   }
 
   stopLocalApi(): Promise<void> {
-    return new Promise((resolve) => (this.localServer ? this.localServer.close(() => resolve()) : resolve()));
+    return new Promise((resolve) => {
+      if (!this.localServer) return resolve();
+      this.localServer.close(() => resolve());
+      // An open long poll would otherwise hold the close until it times out.
+      this.localServer.closeAllConnections();
+    });
   }
 
   private async handleLocal(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -500,6 +539,11 @@ export class Daemon {
       }
       if (route === 'POST /contacts') {
         await this.requestContact(body.peer);
+        return sendJson(res, 200, { ok: true });
+      }
+      const del = url.pathname.match(/^\/contacts\/([a-z0-9_-]+)$/);
+      if (req.method === 'DELETE' && del) {
+        this.cancelRequest(del[1]);
         return sendJson(res, 200, { ok: true });
       }
       const m = url.pathname.match(/^\/contacts\/([a-z0-9_-]+)\/(accept|confirm)$/);

@@ -1,3 +1,4 @@
+process.env.CLAUDETUNNEL_KEYSTORE = 'file'; // tests keep identities in the state file, not the Keychain
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -38,12 +39,13 @@ describe('MCP server (v2 SDK) over the daemon local API', () => {
     rmSync(home, { recursive: true, force: true });
   });
 
-  it('exposes the same 11 tools as before', async () => {
+  it('exposes the expected 12 tools', async () => {
     const { tools } = await client.listTools();
     assert.deepEqual(
       tools.map((t) => t.name).sort(),
       [
         'accept_contact',
+        'cancel_request',
         'confirm_contact',
         'list_contacts',
         'list_inbox',

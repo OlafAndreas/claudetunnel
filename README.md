@@ -80,9 +80,9 @@ Notifications carry only the kind, the sender's handle, and the inbox number. Th
 
 ## Protocol
 
-**Contacts.** `request_contact` → peer `accept_contact` → both see the same SAS (e.g. `901 412`) → both compare it out-of-band → both `confirm_contact`. Nothing flows before the contact is active.
+**Contacts.** `request_contact` → peer `accept_contact` → both see the same SAS (e.g. `901 412`) → both compare it out-of-band → both `confirm_contact`. Nothing flows before the contact is active. Before the peer accepts, the sender can withdraw with `cancel_request`; the peer drops its incoming request.
 
-**Orders.** `send_order` with a template id and fields. The receiver sees it in `list_inbox`. Nothing acts on it automatically. The human replies with `reply` (`accept`, `hold`, `decline`, `needs-info`, `done`, `other` + text).
+**Orders.** `send_order` with a template id and fields. The receiver sees it in `list_inbox`. Nothing acts on it automatically. The human replies with `reply` (`accept`, `hold`, `decline`, `needs-info`, `done`, `other` + text). A watcher session may only reply with `needs-info` or `other`, so it can ask for clarification. Accepting, declining or closing an order stays with the human.
 
 **Encryption.** Each contact pair derives a ChaCha20-Poly1305 key from X25519 plus HKDF. Associated data binds the envelope header (id, from, to, seq, ts, kind), so a ciphertext cannot be moved to another message.
 
@@ -103,10 +103,10 @@ The tests cover: a re-delivered message, the same after a daemon restart, a tamp
 ## Known gaps (PoC)
 
 - **Jurisdiction is not enforced locally.** Local `workerd` does not implement jurisdiction restrictions, so `npm run hub` and the tests run unrestricted. The EU pin only applies on deploy. The Worker refuses to run when `JURISDICTION` is not `eu` outside test mode.
-- **Norway (EEA) membership of the `eu` jurisdiction is unverified.** The Cloudflare page lists only "eu" and does not say which countries it covers.
-- **Not yet deployed.** Nothing has been published to a Cloudflare account.
+- **Norway (EEA) membership of the `eu` jurisdiction is unverified.** Cloudflare documents "eu" as "The European Union" and does not list countries. Durable Object IDs are also logged outside the jurisdiction for billing and debugging.
+- **Deployed.** The hub runs at `https://claudetunnel-hub.olaf-ovrum.workers.dev` (worker `claudetunnel-hub`, jurisdiction `eu`). Cancelling a request needs no hub change, because the hub doesn't check message kinds.
 - **Strict ordering.** A message that arrives after a later one from the same sender is rejected as a replay. Gaps are not yet shown to the human. The hub is FIFO in the PoC.
-- **Private keys in plaintext** in the state file (mode 0600). Needs OS keychain or similar before real use.
+- **Private keys on macOS are in the login Keychain**, one item per state file (service `claudetunnel`). The state file keeps only the public identity. Other systems still keep the keys in the state file, mode 0600, until a keystore is added for them.
 - **Directory is first-come.** The hub can refuse service or register a handle first. A substituted key is caught at SAS comparison, not at lookup.
 - **Metadata visible to the hub:** who talks to whom, when, message sizes and kinds. Template contents, fields and reply text are ciphertext.
 - **Single device per person.** A new machine means a new key, and contacts must re-verify.
