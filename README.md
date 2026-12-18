@@ -56,7 +56,7 @@ The installer:
    - `claudetunnel-skills`: the install skill, on the 2026 protocol. It runs as `/claudetunnel-skills:claudetunnel-install`.
 3. Installs a LaunchAgent that keeps the daemon running.
 
-With `--watch`, the installer also adds a project-scope `claudetunnel` entry with `--watch` in the watcher folder (default `~/Documents/Projects/ClaudeTunnel-watcher`, or `--watch-dir DIR`). Project scope overrides user scope, so only sessions started in that folder are watchers. The user-scope entry never has `--watch`.
+With `--watch`, the installer also adds a project-scope `claudetunnel` entry with `--watch` in the watcher folder (default `~/Documents/Projects/ClaudeTunnel-watcher`, or `--watch-dir DIR`). Sessions started in that folder also load the user-scope `claudetunnel` entry, which has no `--watch`. Only the project entry registers channel notices, so only sessions started in that folder are watchers. The user-scope entry never has `--watch`.
 
 Claude session MCP config, if you add the entries by hand (per person, points at their own handle):
 
