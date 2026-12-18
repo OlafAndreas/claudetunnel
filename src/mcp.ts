@@ -152,20 +152,22 @@ export async function createMcpServer(statePath: string, opts: McpOptions = {}):
       run(() => api('GET', `/wait?after=${after ?? 0}&timeout=${timeout_seconds ?? 25}`)),
   );
 
-  // A watcher may only ask for clarification. Accepting, declining or closing an order stays with the human.
-  const choices: readonly ReplyChoice[] = opts.watch ? ['needs-info', 'other'] : REPLY_CHOICES;
-  server.registerTool(
-    'reply',
-    {
-      description: `Answer an order in your inbox. Choices: ${choices.join(', ')}. Use "other" with text for free-form replies.`,
-      inputSchema: z.object({
-        orderId: z.string(),
-        choice: z.enum(choices as unknown as [ReplyChoice, ...ReplyChoice[]]),
-        text: z.string().optional(),
-      }),
-    },
-    ({ orderId, choice, text }) => run(() => api('POST', '/replies', { orderId, choice, text })),
-  );
+  // A watcher has no reply tool. It reads orders and tells its human; the human's session sends the answer.
+  // A free-form reply could carry a decision, so the restriction is on the tool, not on the choice value.
+  if (!opts.watch) {
+    server.registerTool(
+      'reply',
+      {
+        description: `Answer an order in your inbox. Choices: ${REPLY_CHOICES.join(', ')}. Use "other" with text for free-form replies.`,
+        inputSchema: z.object({
+          orderId: z.string(),
+          choice: z.enum(REPLY_CHOICES as unknown as [ReplyChoice, ...ReplyChoice[]]),
+          text: z.string().optional(),
+        }),
+      },
+      ({ orderId, choice, text }) => run(() => api('POST', '/replies', { orderId, choice, text })),
+    );
+  }
 
   return server;
 }

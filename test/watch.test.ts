@@ -54,21 +54,17 @@ describe('channel watch', () => {
     assert.ok((await caps(watching))?.['claude/channel']);
   });
 
-  it('a watcher may only reply with clarification choices', async () => {
-    const [c, s] = InMemoryTransport.createLinkedPair();
-    const server = await createMcpServer(statePath, { watch: true });
-    const client = new Client({ name: 'watcher', version: '0' });
-    await Promise.all([server.connect(s), client.connect(c)]);
-    const reply = (choice: string) =>
-      client.callTool({ name: 'reply', arguments: { orderId: 'none', choice, text: 'x' } }).then(
-        (r) => ({ isError: r.isError, text: (r.content as { text: string }[])[0].text }),
-        (e: Error) => ({ isError: true, text: e.message }),
-      );
-    assert.equal((await reply('accept')).isError, true);
-    assert.equal((await reply('decline')).isError, true);
-    const clarify = await reply('needs-info');
-    assert.ok(!/invalid|enum/i.test(clarify.text), clarify.text);
-    await client.close();
+  it('a watcher has no reply tool; a plain session does', async () => {
+    const names = async (server: Awaited<ReturnType<typeof createMcpServer>>) => {
+      const [c, s] = InMemoryTransport.createLinkedPair();
+      const client = new Client({ name: 't', version: '0' });
+      await Promise.all([server.connect(s), client.connect(c)]);
+      const { tools } = await client.listTools();
+      await client.close();
+      return tools.map((t) => t.name);
+    };
+    assert.ok((await names(await createMcpServer(statePath))).includes('reply'));
+    assert.ok(!(await names(await createMcpServer(statePath, { watch: true }))).includes('reply'));
   });
 
   it('pushes one notice per new inbox item, without order or reply text in it', async () => {

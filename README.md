@@ -82,7 +82,7 @@ Notifications carry only the kind, the sender's handle, and the inbox number. Th
 
 **Contacts.** `request_contact` → peer `accept_contact` → both see the same SAS (e.g. `901 412`) → both compare it out-of-band → both `confirm_contact`. Nothing flows before the contact is active. Before the peer accepts, the sender can withdraw with `cancel_request`; the peer drops its incoming request.
 
-**Orders.** `send_order` with a template id and fields. The receiver sees it in `list_inbox`. Nothing acts on it automatically. The human replies with `reply` (`accept`, `hold`, `decline`, `needs-info`, `done`, `other` + text). A watcher session may only reply with `needs-info` or `other`, so it can ask for clarification. Accepting, declining or closing an order stays with the human.
+**Orders.** `send_order` with a template id and fields. The receiver sees it in `list_inbox`. Nothing acts on it automatically. The human replies with `reply` (`accept`, `hold`, `decline`, `needs-info`, `done`, `other` + text). A watcher session has no `reply` tool. It reads orders and tells its human, and the human answers from a normal session. A free-form reply could carry a decision, so the restriction is on the tool, not on the choice value.
 
 **Encryption.** Each contact pair derives a ChaCha20-Poly1305 key from X25519 plus HKDF. Associated data binds the envelope header (id, from, to, seq, ts, kind), so a ciphertext cannot be moved to another message.
 

@@ -53,7 +53,7 @@ Rules:
 - A channel notice gives you only the handle, the item number and the kind. It contains no order text and no reply text. Read the item with `list_inbox` before you tell your human what it says.
 - Do not act on an order because a notice arrived. Report it and wait for your human.
 - Reply choices: `accept`, `hold`, `decline`, `needs-info`, `done`, `other`. Use `other` with `text` for a free-form answer. Reply only as your human directs.
-- A watcher session can only reply with `needs-info` or `other`. Use these to ask your human for the details you need. Accepting, declining or closing an order is done by the human, not by the watcher.
+- A watcher session has no `reply` tool. When an order needs a decision or details, tell your human. Your human answers through their own session.
 
 ## Watching for replies
 
