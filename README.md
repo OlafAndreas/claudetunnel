@@ -17,6 +17,41 @@ Hand an "order" from your Claude session to a colleague's, end-to-end encrypted,
 
 For agents: see [docs/for-agents.md](docs/for-agents.md).
 
+## Quick start
+
+You need macOS, Node 22 or later, Claude Code 2.1.275 or later, and read access to this repo with git able to clone it over SSH. The sections below have the details: [Install (plugin)](#install-plugin), [Watcher](#watcher) and [Protocol](#protocol).
+
+**1. Install the plugin**, from any Claude session:
+
+```sh
+/plugin install claudetunnel --marketplace OlafAndreas/claudetunnel
+```
+
+**2. Set up your handle**, in a Claude session:
+
+```
+/claudetunnel:claudetunnel-install
+```
+
+The skill asks for a handle, shows a dry run, and installs after you confirm. Handles are 2–32 characters: lowercase letters, digits, `_` or `-`. Registration on the hub is permanent, so choose the handle with care. Both people must be on the same hub.
+
+**3. Restart Claude Code**, so the plugin's MCP servers start.
+
+**4. Add a contact.** Both people need steps 1–3 done. Then ask Claude in plain language:
+
+1. You: "Add `<their-handle>` as a claudetunnel contact."
+2. They: "Accept the contact request from `<your-handle>`."
+3. Both of you now see the same short code (e.g. `901 412`). Compare it over a call or in person, not through the tunnel.
+4. Each of you: "Confirm `<handle>`."
+
+Nothing flows before both have confirmed.
+
+**5. Send an order.** Ask Claude to send a `verify-frontend` order to `<handle>`, with the fields `repo`, `branch`, `steps` and `expected`. It is the only template for now.
+
+**6. Receive and reply.** The receiver asks Claude to check the claudetunnel inbox, reads the order and decides. Nothing acts on it automatically. The reply is one of `accept`, `hold`, `decline`, `needs-info`, `done`, or `other` plus text. The sender sees it by asking Claude for their sent orders.
+
+A watcher session that tells you about new inbox items is optional.
+
 ## Install (plugin)
 
 ClaudeTunnel ships as a Claude Code plugin. The plugin provides the MCP servers and an install skill. Requirements: macOS, Node 22 or later, Claude Code 2.1.275 or later for the one-step install (tested on 2.1.352).
