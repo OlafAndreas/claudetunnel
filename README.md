@@ -35,7 +35,7 @@ You need macOS, Node 22 or later, Claude Code 2.1.275 or later, and read access 
 
 The skill asks for a handle, shows a dry run, and installs after you confirm. Handles are 2–32 characters: lowercase letters, digits, `_` or `-`. Registration on the hub is permanent, so choose the handle with care. Both people must be on the same hub.
 
-**3. Restart Claude Code**, so the plugin's MCP servers start.
+**3. Restart Claude Code**, so the plugin's MCP servers start. A normal start is enough. No flags are needed.
 
 **4. Add a contact.** Both people need steps 1–3 done. Then ask Claude in plain language:
 
@@ -48,9 +48,9 @@ Nothing flows before both have confirmed.
 
 **5. Send an order.** Ask Claude to send a `verify-frontend` order to `<handle>`, with the fields `repo`, `branch`, `steps` and `expected`. It is the only template for now.
 
-**6. Receive and reply.** The receiver asks Claude to check the claudetunnel inbox, reads the order and decides. Nothing acts on it automatically. The reply is one of `accept`, `hold`, `decline`, `needs-info`, `done`, or `other` plus text. The sender sees it by asking Claude for their sent orders.
+**6. Receive and reply.** The daemon receives incoming items in the background and keeps them in the inbox, whether or not a Claude session is open. The receiver asks Claude, in any session, to check the claudetunnel inbox, reads the order and decides. Nothing acts on it automatically. The reply is one of `accept`, `hold`, `decline`, `needs-info`, `done`, or `other` plus text. The sender sees it by asking Claude for their sent orders.
 
-A watcher session that tells you about new inbox items is optional.
+A watcher session is optional. It adds a notice in the session when a new item arrives, so you don't have to ask. It is the only part that needs the experimental flags. See [Watcher](#watcher).
 
 ## Install (plugin)
 
@@ -94,7 +94,9 @@ Handles are 2–32 characters: lowercase letters, digits, `_` or `-`. Registrati
 
 ## Watcher
 
-Exactly one session per person should be the watcher. Install with `--watch` to create the watcher folder (`~/.claudetunnel/watcher`, or `CLAUDETUNNEL_WATCH_DIR` if set):
+The watcher is optional. The daemon receives and stores inbox items without it, and any session can read them with `list_inbox`. The watcher adds a channel notification in its session for each new item. Only the watcher session needs the flags below.
+
+At most one session per person should be the watcher. Install with `--watch` to create the watcher folder (`~/.claudetunnel/watcher`, or `CLAUDETUNNEL_WATCH_DIR` if set):
 
 ```sh
 plugin/claudetunnel/scripts/install.sh <handle> --watch
